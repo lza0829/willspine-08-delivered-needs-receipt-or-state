@@ -1,6 +1,7 @@
 from __future__ import annotations
 from app.db import db
 from app.services.common import now, row, rows
+from app.services import authority as AUTH
 
 
 def overview(device_id: int = 1) -> dict:
@@ -178,13 +179,25 @@ def flush_delivery(delivery_id: int) -> dict:
             ("已投", d["will_id"]),
         )
         cur = conn.execute(
-            "INSERT INTO receipts(delivery_id, code, detail, at) VALUES (?,?,?,?)",
-            (delivery_id, "OK", f"主题{d['topic']}", now()),
+            "INSERT INTO receipts(delivery_id, code, receipt_no, detail, at) VALUES (?,?,?,?,?)",
+            (delivery_id, "OK", f"RCP-FLUSH-D{delivery_id}", f"主题{d['topic']}", now()),
         )
         rid = cur.lastrowid
+        biz = d["biz_id"] or f"投递{delivery_id}"
+        # 轨迹一：已投改态，单独一笔，不与收条混写。
         conn.execute(
             "INSERT INTO events(device_id, kind, detail, at) VALUES (?,?,?,?)",
-            (d["device_id"], "投递", f"投递{delivery_id}->收条{rid}", now()),
+            (d["device_id"], "投递态", f"投递{delivery_id} {biz} 状态字→已投", now()),
+        )
+        # 轨迹二：成功收条落下，单独一笔。
+        conn.execute(
+            "INSERT INTO events(device_id, kind, detail, at) VALUES (?,?,?,?)",
+            (
+                d["device_id"],
+                "收条",
+                f"投递{delivery_id} {biz} 落成功收条 RCP-FLUSH-D{delivery_id}（收条{rid}）",
+                now(),
+            ),
         )
         return {
             "结果": "已投",
@@ -215,29 +228,29 @@ def void_delivery(delivery_id: int, reason: str = "作废") -> dict:
         }
 
 
-def list_receipts(device_id: int | None = None) -> list[dict]:
-    with db() as conn:
-        if device_id is None:
-            return rows(
-                conn.execute(
-                    """
-                    SELECT r.* FROM receipts r
-                    JOIN deliveries d ON d.id = r.delivery_id
-                    ORDER BY r.id DESC LIMIT 80
-                    """
-                ).fetchall()
-            )
-        return rows(
-            conn.execute(
-                """
-                SELECT r.* FROM receipts r
-                JOIN deliveries d ON d.id = r.delivery_id
-                WHERE d.device_id=?
-                ORDER BY r.id DESC LIMIT 80
-                """,
-                (device_id,),
-            ).fetchall()
+def list_receipts(device_id: int | None = None, q: str | None = None) -> list[dict]:
+    like = f"%{(q or '').strip()}%"
+    base = """
+        SELECT r.*, d.biz_id AS 投递标识, d.device_id AS 端ID, d.state AS 投递状态
+        FROM receipts r
+        JOIN deliveries d ON d.id = r.delivery_id
+    """
+    where = []
+    params: list = []
+    if device_id is not None:
+        where.append("d.device_id=?")
+        params.append(device_id)
+    if q and q.strip():
+        where.append(
+            "(d.biz_id LIKE ? OR r.code LIKE ? OR r.receipt_no LIKE ? OR r.detail LIKE ?)"
         )
+        params.extend([like, like, like, like])
+    sql = base
+    if where:
+        sql += " WHERE " + " AND ".join(where)
+    sql += " ORDER BY r.id DESC LIMIT 80"
+    with db() as conn:
+        return rows(conn.execute(sql, params).fetchall())
 
 
 def reconnect(session_id: int, new_client_id: str | None = None) -> dict:
@@ -297,8 +310,18 @@ def get_policy() -> dict:
 
 
 def set_policy(**kwargs) -> dict:
-    allowed = {"ttl_sec", "auto_fire", "void_on_reconnect", "freeze"}
+    allowed = {
+        "ttl_sec",
+        "auto_fire",
+        "void_on_reconnect",
+        "freeze",
+        "delivery_authority",
+    }
     fields = {k: v for k, v in kwargs.items() if k in allowed and v is not None}
+    if "delivery_authority" in fields and fields["delivery_authority"] not in AUTH.AUTHORITIES:
+        raise ValueError(
+            f"送达权威档只能是 {'/'.join(AUTH.AUTHORITIES)}，收到：{fields['delivery_authority']}"
+        )
     if not fields:
         return get_policy()
     sets = ", ".join(f"{k}=?" for k in fields)
@@ -375,9 +398,20 @@ def half_finish(inflight_id: int, success: bool = True) -> dict:
                 d = row(conn.execute("SELECT * FROM deliveries WHERE id=?", (did,)).fetchone())
                 if d:
                     conn.execute("UPDATE wills SET state=? WHERE id=?", ("已投", d["will_id"]))
+                    rno = f"RCP-HALF-D{did}"
+                    cur = conn.execute(
+                        "INSERT INTO receipts(delivery_id, code, receipt_no, detail, at) VALUES (?,?,?,?,?)",
+                        (did, "OK", rno, "半投收口", now()),
+                    )
+                    hrid = cur.lastrowid
+                    biz = d["biz_id"] or f"投递{did}"
                     conn.execute(
-                        "INSERT INTO receipts(delivery_id, code, detail, at) VALUES (?,?,?,?)",
-                        (did, "OK", "半投收口", now()),
+                        "INSERT INTO events(device_id, kind, detail, at) VALUES (?,?,?,?)",
+                        (d["device_id"], "投递态", f"投递{did} {biz} 状态字→已投（半投收口）", now()),
+                    )
+                    conn.execute(
+                        "INSERT INTO events(device_id, kind, detail, at) VALUES (?,?,?,?)",
+                        (d["device_id"], "收条", f"投递{did} {biz} 落成功收条 {rno}（收条{hrid}）", now()),
                     )
             else:
                 conn.execute("UPDATE deliveries SET state=? WHERE id=?", ("待投", did))
@@ -403,7 +437,28 @@ def list_events(device_id: int | None = None) -> list[dict]:
         )
 
 
-def get_verify(device_id: int = 1) -> dict:
+def _delivery_receipts(conn, delivery_id: int) -> list[dict]:
+    return rows(
+        conn.execute(
+            "SELECT * FROM receipts WHERE delivery_id=? ORDER BY id", (delivery_id,)
+        ).fetchall()
+    )
+
+
+def _projection_cell(conn, device_id: int, biz: str | None) -> str:
+    """投影格：取该投递标识最近一条「送达核验」投影确认；没有则给空态文案。"""
+    if biz:
+        p = conn.execute(
+            "SELECT * FROM verify_proj WHERE device_id=? AND biz_id=? "
+            "ORDER BY id DESC LIMIT 1",
+            (device_id, biz),
+        ).fetchone()
+        if p:
+            return p["projection"]
+    return "（尚未确认投影：先在互证屏填投影陈述并点「投影确认」）"
+
+
+def get_verify(device_id: int = 1, biz: str | None = None) -> dict:
     with db() as conn:
         proj = rows(
             conn.execute(
@@ -428,18 +483,71 @@ def get_verify(device_id: int = 1) -> dict:
             (device_id,),
         ).fetchone()["c"]
         measured = f"在线{online}/在途{pending}/收条{receipts}"
-        return {"投影列表": proj, "实测": measured, "在线": online, "在途": pending, "收条数": receipts}
+
+        pol = row(conn.execute("SELECT * FROM policy WHERE id=1").fetchone())
+        authority = pol.get("delivery_authority") or AUTH.AUTH_RECEIPT
+
+        deliveries = rows(
+            conn.execute(
+                "SELECT * FROM deliveries WHERE device_id=? ORDER BY id DESC LIMIT 80",
+                (device_id,),
+            ).fetchall()
+        )
+        核验列表 = []
+        for d in deliveries:
+            recs = _delivery_receipts(conn, d["id"])
+            verdict = AUTH.evaluate(d, recs, authority)
+            verdict["投影格"] = _projection_cell(conn, device_id, d.get("biz_id") or "")
+            核验列表.append(verdict)
+
+        target = None
+        if biz and biz.strip():
+            key = biz.strip()
+            target = next(
+                (v for v in 核验列表 if v["投递标识"] == key), None
+            )
+            if target is None:
+                # 标识可能是数字投递ID。
+                try:
+                    did = int(key)
+                    target = next((v for v in 核验列表 if v["投递ID"] == did), None)
+                except ValueError:
+                    target = None
+        if target is None and 核验列表:
+            # 默认钉住主撕裂件 d-ack-gap；端上没有则取最新一条。
+            target = next(
+                (v for v in 核验列表 if v["投递标识"] == "d-ack-gap"),
+                核验列表[0],
+            )
+
+        return {
+            "投影列表": proj,
+            "实测": measured,
+            "在线": online,
+            "在途": pending,
+            "收条数": receipts,
+            "权威档": authority,
+            "权威说明": (
+                "听收条：无成功收条不得判已送达（呈未送达/撕裂）"
+                if authority == AUTH.AUTH_RECEIPT
+                else "听已投态：廊上状态字=已投即可判已送达，不因缺收条判未送达"
+            ),
+            "核验列表": 核验列表,
+            "当前核验": target,
+        }
 
 
-def set_verify(device_id: int, kind: str, projection: str) -> dict:
+def set_verify(device_id: int, kind: str, projection: str,
+               biz_id: str | None = None) -> dict:
     with db() as conn:
         cur = conn.execute(
-            "INSERT INTO verify_proj(device_id, kind, projection, at) VALUES (?,?,?,?)",
-            (device_id, kind, projection, now()),
+            "INSERT INTO verify_proj(device_id, biz_id, kind, projection, at) "
+            "VALUES (?,?,?,?,?)",
+            (device_id, biz_id or "", kind, projection, now()),
         )
         vid = cur.lastrowid
         conn.execute(
             "INSERT INTO events(device_id, kind, detail, at) VALUES (?,?,?,?)",
-            (device_id, "互证投影", f"{kind}:{projection}", now()),
+            (device_id, "互证投影", f"{kind}:{biz_id or '-'}:{projection}", now()),
         )
         return row(conn.execute("SELECT * FROM verify_proj WHERE id=?", (vid,)).fetchone())

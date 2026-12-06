@@ -1,7 +1,8 @@
 from __future__ import annotations
-from fastapi import APIRouter
+from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel
 from app.services import will as S
+from app.services.fixtures import create_tear_fixture, backfill_receipt
 
 router = APIRouter()
 
@@ -43,6 +44,25 @@ class PolicyIn(BaseModel):
     自动投递: str | None = None
     重连作废: str | None = None
     冻结: str | None = None
+    送达权威: str | None = None
+
+
+class ReceiptBackfillIn(BaseModel):
+    投递标识: str | None = None
+    投递ID: int | None = None
+    收条码: str | None = None
+
+
+class TearFixtureIn(BaseModel):
+    投递标识: str
+    端ID: int = 1
+
+
+class VerifyIn(BaseModel):
+    端ID: int = 1
+    种类: str = "会话册"
+    投影: str
+    投递标识: str | None = None
 
 
 class HalfStartIn(BaseModel):
@@ -53,12 +73,6 @@ class HalfStartIn(BaseModel):
 class HalfFinishIn(BaseModel):
     半投ID: int
     成功: bool = True
-
-
-class VerifyIn(BaseModel):
-    端ID: int = 1
-    种类: str = "会话册"
-    投影: str
 
 
 @router.get("/总览")
@@ -112,8 +126,25 @@ def void_d(body: VoidIn):
 
 
 @router.get("/收条栏")
-def receipts(端ID: int | None = None):
-    return {"列表": S.list_receipts(端ID)}
+def receipts(端ID: int | None = None, q: str | None = None):
+    return {"列表": S.list_receipts(端ID, q)}
+
+
+@router.post("/收条栏/补录")
+def receipt_backfill(body: ReceiptBackfillIn):
+    return backfill_receipt(
+        biz_id=body.投递标识,
+        delivery_id=body.投递ID,
+        receipt_no=body.收条码,
+    )
+
+
+@router.post("/夹具/造缺收条")
+def tear_fixture(body: TearFixtureIn):
+    try:
+        return create_tear_fixture(body.投递标识, body.端ID)
+    except ValueError as e:
+        raise HTTPException(status_code=400, detail=str(e)) from e
 
 
 @router.post("/重连口")
@@ -128,12 +159,16 @@ def policy_get():
 
 @router.post("/规钉页")
 def policy_set(body: PolicyIn):
-    return S.set_policy(
-        ttl_sec=body.TTL秒,
-        auto_fire=body.自动投递,
-        void_on_reconnect=body.重连作废,
-        freeze=body.冻结,
-    )
+    try:
+        return S.set_policy(
+            ttl_sec=body.TTL秒,
+            auto_fire=body.自动投递,
+            void_on_reconnect=body.重连作废,
+            freeze=body.冻结,
+            delivery_authority=body.送达权威,
+        )
+    except ValueError as e:
+        raise HTTPException(status_code=400, detail=str(e)) from e
 
 
 @router.get("/半投途")
@@ -157,10 +192,10 @@ def events(端ID: int | None = None):
 
 
 @router.get("/互证屏")
-def verify_get(端ID: int = 1):
-    return S.get_verify(端ID)
+def verify_get(端ID: int = 1, 标识: str | None = None):
+    return S.get_verify(端ID, 标识)
 
 
 @router.post("/互证屏")
 def verify_set(body: VerifyIn):
-    return S.set_verify(body.端ID, body.种类, body.投影)
+    return S.set_verify(body.端ID, body.种类, body.投影, body.投递标识)

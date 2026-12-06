@@ -1,6 +1,7 @@
 from __future__ import annotations
 from datetime import datetime, timezone
 from app.db import db, init_schema
+from app.services.fixtures import ensure_ack_fixtures_conn
 
 
 def now() -> str:
@@ -12,6 +13,8 @@ def seed_if_empty() -> None:
         init_schema(conn)
         n = conn.execute("SELECT COUNT(*) AS c FROM devices").fetchone()["c"]
         if n:
+            # 旧库启动也补齐 ack-gap 主袋（夹具函数自身幂等）。
+            ensure_ack_fixtures_conn(conn)
             return
         t = now()
         conn.executemany(
@@ -46,3 +49,6 @@ def seed_if_empty() -> None:
             "INSERT INTO events(device_id, kind, detail, at) VALUES (1, '种子', '会话甲附着遗言格1', ?)",
             (t,),
         )
+        # ack-gap 送达权威场景主袋：d-ack-gap（甲·已投缺收条）、
+        # full-ack-ok（甲·已投有成功收条对照）、ack-gap-yi（乙·已投缺收条）。
+        ensure_ack_fixtures_conn(conn)

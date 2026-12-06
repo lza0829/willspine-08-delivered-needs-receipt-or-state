@@ -60,6 +60,7 @@ def init_schema(conn: sqlite3.Connection) -> None:
           will_id INTEGER NOT NULL,
           session_id INTEGER NOT NULL,
           device_id INTEGER NOT NULL,
+          biz_id TEXT NOT NULL DEFAULT '',
           topic TEXT NOT NULL,
           payload TEXT NOT NULL,
           state TEXT NOT NULL DEFAULT '待投',
@@ -70,6 +71,7 @@ def init_schema(conn: sqlite3.Connection) -> None:
           id INTEGER PRIMARY KEY,
           delivery_id INTEGER NOT NULL,
           code TEXT NOT NULL,
+          receipt_no TEXT NOT NULL DEFAULT '',
           detail TEXT NOT NULL DEFAULT '',
           at TEXT NOT NULL
         );
@@ -78,7 +80,8 @@ def init_schema(conn: sqlite3.Connection) -> None:
           ttl_sec INTEGER NOT NULL,
           auto_fire TEXT NOT NULL DEFAULT '是',
           void_on_reconnect TEXT NOT NULL DEFAULT '否',
-          freeze TEXT NOT NULL DEFAULT '否'
+          freeze TEXT NOT NULL DEFAULT '否',
+          delivery_authority TEXT NOT NULL DEFAULT '听收条'
         );
         CREATE TABLE IF NOT EXISTS inflight (
           id INTEGER PRIMARY KEY,
@@ -99,9 +102,27 @@ def init_schema(conn: sqlite3.Connection) -> None:
         CREATE TABLE IF NOT EXISTS verify_proj (
           id INTEGER PRIMARY KEY,
           device_id INTEGER NOT NULL,
+          biz_id TEXT NOT NULL DEFAULT '',
           kind TEXT NOT NULL,
           projection TEXT NOT NULL,
           at TEXT NOT NULL
         );
         """
+    )
+    # 旧库补列：口径字段与投递/收条/投影的业务标识，幂等。
+    for table, column, decl in (
+        ("policy", "delivery_authority", "TEXT NOT NULL DEFAULT '听收条'"),
+        ("deliveries", "biz_id", "TEXT NOT NULL DEFAULT ''"),
+        ("receipts", "receipt_no", "TEXT NOT NULL DEFAULT ''"),
+        ("verify_proj", "biz_id", "TEXT NOT NULL DEFAULT ''"),
+    ):
+        try:
+            conn.execute(f"ALTER TABLE {table} ADD COLUMN {column} {decl}")
+        except sqlite3.OperationalError:
+            pass
+    conn.execute(
+        "CREATE INDEX IF NOT EXISTS idx_deliveries_biz ON deliveries(biz_id)"
+    )
+    conn.execute(
+        "CREATE INDEX IF NOT EXISTS idx_receipts_delivery ON receipts(delivery_id)"
     )

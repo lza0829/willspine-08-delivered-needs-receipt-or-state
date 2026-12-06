@@ -1,0 +1,277 @@
+[
+  {
+    "name": "走廊标识逐字=d-ack-gap",
+    "pass": true,
+    "detail": "d-ack-gap"
+  },
+  {
+    "name": "走廊状态字=已投",
+    "pass": true,
+    "detail": "已投"
+  },
+  {
+    "name": "收条栏搜 d-ack-gap 无数据行",
+    "pass": true,
+    "detail": "rows=1"
+  },
+  {
+    "name": "收条栏结果不含 d-ack-gap 收条",
+    "pass": true,
+    "detail": ""
+  },
+  {
+    "name": "对照袋有成功收条单号",
+    "pass": true,
+    "detail": "ID\t投递标识\t投递ID\t收条单号\t码\t明细\t时间\n1\tfull-ack-ok\t2\tRCP-FULL-ACK-OK-0001\tOK\t主题ack-ok/full-ack-ok｜成功收条\t2026-12-05T23:17:14Z"
+  },
+  {
+    "name": "开局权威档=听收条",
+    "pass": true,
+    "detail": "规钉送达权威档：听收条"
+  },
+  {
+    "name": "d-ack-gap 裁决=撕裂",
+    "pass": true,
+    "detail": "撕裂"
+  },
+  {
+    "name": "d-ack-gap 灯文案含未送达",
+    "pass": true,
+    "detail": "撕裂 · 未送达"
+  },
+  {
+    "name": "投影格含 d-ack-gap 字符串",
+    "pass": true,
+    "detail": ""
+  },
+  {
+    "name": "实测格声明无成功收条",
+    "pass": true,
+    "detail": "实测格（Measurement）· 刷新于 07:17:30\nd-ack-gap｜实测：投递廊状态字=已投；成功收条=无（收条栏按标识搜不到成功收条）"
+  },
+  {
+    "name": "互证屏与走廊标识同串",
+    "pass": true,
+    "detail": "verify=d-ack-gap corridor=d-ack-gap"
+  },
+  {
+    "name": "缺收条阶段连刷裁决不改口",
+    "pass": true,
+    "detail": "['撕裂', '撕裂', '撕裂']"
+  },
+  {
+    "name": "规钉页权威档=听收条",
+    "pass": true,
+    "detail": "当前档：听收条"
+  },
+  {
+    "name": "full-ack-ok 听收条档=已送达",
+    "pass": true,
+    "detail": "已送达"
+  },
+  {
+    "name": "乙夹具 ack-gap-yi 听收条=撕裂",
+    "pass": true,
+    "detail": "撕裂"
+  },
+  {
+    "name": "规钉保存后落库权威=听已投态",
+    "pass": true,
+    "detail": "{'id': 1, 'ttl_sec': 300, 'auto_fire': '是', 'void_on_reconnect': '否', 'freeze': '否', 'delivery_authority': '听已投态'}"
+  },
+  {
+    "name": "规钉档徽显示=听已投态",
+    "pass": true,
+    "detail": "当前档：听已投态"
+  },
+  {
+    "name": "权威档GET复核=听已投态",
+    "pass": true,
+    "detail": "{'id': 1, 'ttl_sec': 300, 'auto_fire': '是', 'void_on_reconnect': '否', 'freeze': '否', 'delivery_authority': '听已投态'}"
+  },
+  {
+    "name": "tear2 夹具落库",
+    "pass": true,
+    "detail": "{\"status\": 200, \"json\": {\"结果\": \"夹具已落\", \"投递\": {\"id\": 4, \"will_id\": 5, \"session_id\": 6, \"device_id\": 1, \"biz_id\": \"ack-gap-tear2\", \"topic\": \"ack-gap/ack-gap-tear2\", \"payload\": \"ack-gap-tear2：同构已投缺收条撕裂件\""
+  },
+  {
+    "name": "tear2 听已投态=已送达（与阶段一 d-ack-gap 红相反）",
+    "pass": true,
+    "detail": "已送达"
+  },
+  {
+    "name": "tear2 仍缺成功收条",
+    "pass": true,
+    "detail": "实测格（Measurement）· 刷新于 07:17:40\nack-gap-tear2｜实测：投递廊状态字=已投；成功收条=无（收条栏按标识搜不到成功收条）"
+  },
+  {
+    "name": "tear2 权威档条=听已投态",
+    "pass": true,
+    "detail": "规钉送达权威档：听已投态"
+  },
+  {
+    "name": "d-ack-gap 换面后翻转=已送达",
+    "pass": true,
+    "detail": "已送达"
+  },
+  {
+    "name": "d-ack-gap 状态档不挂撕裂",
+    "pass": true,
+    "detail": "已送达"
+  },
+  {
+    "name": "full-ack-ok 听已投态仍=已送达",
+    "pass": true,
+    "detail": "已送达"
+  },
+  {
+    "name": "tear3 夹具落库于边端乙",
+    "pass": true,
+    "detail": "{\"status\": 200, \"json\": {\"结果\": \"夹具已落\", \"投递\": {\"id\": 5, \"will_id\": 6, \"session_id\": 7, \"device_id\": 2, \"biz_id\": \"ack-gap-tear3\", \"topic\": \"ack-gap/ack-gap-tear3\", \"payload\": \"ack-gap-tear3：同构已投缺收条撕裂件\""
+  },
+  {
+    "name": "tear3 缺收条阶段=已送达(跟状态档)",
+    "pass": true,
+    "detail": "已送达"
+  },
+  {
+    "name": "tear3 权威不得换成另一种(仍听已投态)",
+    "pass": true,
+    "detail": "规钉送达权威档：听已投态"
+  },
+  {
+    "name": "端签点乙后核 ack-gap-yi=已送达(状态档)",
+    "pass": true,
+    "detail": "已送达"
+  },
+  {
+    "name": "端签回甲后目标=d-ack-gap",
+    "pass": true,
+    "detail": "d-ack-gap"
+  },
+  {
+    "name": "回甲后权威仍听已投态",
+    "pass": true,
+    "detail": "规钉送达权威档：听已投态"
+  },
+  {
+    "name": "重开后 tear2 仍=已送达(听已投态持久)",
+    "pass": true,
+    "detail": "已送达"
+  },
+  {
+    "name": "重开后权威档持久=听已投态",
+    "pass": true,
+    "detail": "规钉送达权威档：听已投态"
+  },
+  {
+    "name": "重开后 tear3(乙) 仍=已送达",
+    "pass": true,
+    "detail": "已送达"
+  },
+  {
+    "name": "补录返回成功",
+    "pass": true,
+    "detail": "结果：补录成功\n投递：1 · 已投 · ack-gap/d-ack-gap\n收条：2 · 成功 · 补录主题ack-gap/d-ack-gap｜成功收条"
+  },
+  {
+    "name": "补录后收条栏可见新单号",
+    "pass": true,
+    "detail": "ID\t投递标识\t投递ID\t收条单号\t码\t明细\t时间\n2\td-ack-gap\t1\tRCP-d-ack-gap-BF\t成功\t补录主题ack-gap/d-ack-gap｜成功收条\t2026-12-05T23:17:54Z"
+  },
+  {
+    "name": "补录后走廊状态字仍=已投（不退回待投）",
+    "pass": true,
+    "detail": "已投"
+  },
+  {
+    "name": "补录后标识串仍逐字一致",
+    "pass": true,
+    "detail": "d-ack-gap"
+  },
+  {
+    "name": "补录后 d-ack-gap 仍=已送达(状态档)",
+    "pass": true,
+    "detail": "已送达"
+  },
+  {
+    "name": "补录后实测格见到新收条单号",
+    "pass": true,
+    "detail": "实测格（Measurement）· 刷新于 07:17:59\nd-ack-gap｜实测：投递廊状态字=已投；成功收条=有（单号 RCP-d-ack-gap-BF，码 成功）"
+  },
+  {
+    "name": "补录后不挂撕裂",
+    "pass": true,
+    "detail": "已送达"
+  },
+  {
+    "name": "事件读有独立『投递态』已投改态笔",
+    "pass": true,
+    "detail": "17\t互证投影\t送达核验:d-ack-gap:d-ack-gap｜投影帧P3（补收条后·听已投态窗口）：已补成功收条 RCP-d-ack-gap-BF，按档重算\t2026-12-05T23:17:58Z | 16\t补收条\t投递1 d-ack-gap 补录成功收条 RCP-d-ack-gap-BF（收条2）；投递状态字保持已投\t2026-12-05T23:17:54Z | 12\t互证投影\t送达核验:d-ack-gap:d-ack-gap｜投影帧P2（听已投态窗口）：标识不变、仍缺收条，仅权威档换面\t2026-12-05T23:17:41Z | 6\t互证投影\t送达核验:d-ack-gap:d-ac"
+  },
+  {
+    "name": "事件读有独立『补收条』笔",
+    "pass": true,
+    "detail": "17\t互证投影\t送达核验:d-ack-gap:d-ack-gap｜投影帧P3（补收条后·听已投态窗口）：已补成功收条 RCP-d-ack-gap-BF，按档重算\t2026-12-05T23:17:58Z | 16\t补收条\t投递1 d-ack-gap 补录成功收条 RCP-d-ack-gap-BF（收条2）；投递状态字保持已投\t2026-12-05T23:17:54Z | 12\t互证投影\t送达核验:d-ack-gap:d-ack-gap｜投影帧P2（听已投态窗口）：标识不变、仍缺收条，仅权威档换面\t2026-12-05T23:17:41Z | 6\t互证投影\t送达核验:d-ack-gap:d-ac"
+  },
+  {
+    "name": "两笔是分开的事件行",
+    "pass": true,
+    "detail": "5"
+  },
+  {
+    "name": "收条轨迹含对照袋单号事件",
+    "pass": true,
+    "detail": "['4\\t收条\\t投递2 full-ack-ok 落成功收条 RCP-FULL-ACK-OK-0001（收条1）\\t2026-12-05T23:17:14Z']"
+  },
+  {
+    "name": "收条轨迹含 d-ack-gap 补收条笔以外的原始收条类事件",
+    "pass": true,
+    "detail": "1 行"
+  },
+  {
+    "name": "规钉保存后落库权威=听收条",
+    "pass": true,
+    "detail": "{'id': 1, 'ttl_sec': 300, 'auto_fire': '是', 'void_on_reconnect': '否', 'freeze': '否', 'delivery_authority': '听收条'}"
+  },
+  {
+    "name": "规钉档徽显示=听收条",
+    "pass": true,
+    "detail": "当前档：听收条"
+  },
+  {
+    "name": "回听收条且已补单：d-ack-gap=已送达（撕裂消失）",
+    "pass": true,
+    "detail": "已送达"
+  },
+  {
+    "name": "回听收条后 tear2 仍缺单→撕裂保留",
+    "pass": true,
+    "detail": "撕裂"
+  },
+  {
+    "name": "回听收条后 tear3(乙)→撕裂",
+    "pass": true,
+    "detail": "撕裂"
+  },
+  {
+    "name": "乙原夹具 ack-gap-yi 未被甲改写、仍撕裂",
+    "pass": true,
+    "detail": "撕裂"
+  },
+  {
+    "name": "最终重开：d-ack-gap 按听收条+已补单=已送达",
+    "pass": true,
+    "detail": "已送达/规钉送达权威档：听收条"
+  },
+  {
+    "name": "最终重开：tear2 缺收条按听收条=撕裂",
+    "pass": true,
+    "detail": "撕裂/规钉送达权威档：听收条"
+  },
+  {
+    "name": "最终权威档持久=听收条",
+    "pass": true,
+    "detail": "当前档：听收条"
+  }
+]
